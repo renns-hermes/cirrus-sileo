@@ -5,7 +5,7 @@ workflows:
     jobs:
       build:
         name: Build Sileo iphoneos-arm64
-        runs-on: macos-14
+        runs-on: macos-latest
         timeout: 60
         steps:
           - name: Checkout Sileo
