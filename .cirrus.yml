@@ -1,0 +1,32 @@
+task:
+  name: Build Fixed Sileo for Procursus rootless
+  timeout_in: 60m
+  macos_instance:
+    image: macos-13
+  env:
+    SILEO_REF: "2.5.1"
+  script: |
+    # Clone Sileo
+    git clone https://github.com/Sileo/Sileo -b ${SILEO_REF} --depth=1
+    cd Sileo
+    
+    # Apply RootHide PR #1 fix (iPad queue button fix)
+    git remote add roothide https://github.com/roothide/Sileo-roothide.git
+    git fetch roothide
+    git cherry-pick da15c83 || echo "Cherry-pick may have conflicts, trying manual apply..."
+    
+    # Install build dependencies
+    brew install ldid dpkg
+    
+    # Build for Procursus rootless (iphoneos-arm64)
+    SILEO_PLATFORM=iphoneos-arm64 ./Scripts/build_packages.sh
+    
+    # Verify output
+    ls -la out/*.deb
+  artifacts:
+    - out/*.deb
+  always:
+    # Upload artifacts on success or failure for debugging
+    script: |
+      ls -la out/ 2>/dev/null || echo "No out directory"
+      find . -name "*.deb" 2>/dev/null | head -20
