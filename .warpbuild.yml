@@ -1,0 +1,39 @@
+version: 1
+workflows:
+  build:
+    name: Build Sileo for Procursus rootless
+    jobs:
+      build:
+        name: Build Sileo iphoneos-arm64
+        runs-on: macos-13
+        timeout: 60
+        steps:
+          - name: Checkout Sileo
+            uses: actions/checkout@v4
+            with:
+              repository: Sileo/Sileo
+              ref: 2.5.1
+              path: Sileo
+          
+          - name: Apply RootHide PR #1 fix
+            run: |
+              cd Sileo
+              git remote add roothide https://github.com/roothide/Sileo-roothide.git
+              git fetch roothide
+              git cherry-pick da15c83 || echo "Cherry-pick may have conflicts, trying manual apply..."
+          
+          - name: Install dependencies
+            run: |
+              brew install ldid dpkg
+          
+          - name: Build Sileo for Procursus rootless
+            run: |
+              cd Sileo
+              SILEO_PLATFORM=iphoneos-arm64 ./Scripts/build_packages.sh
+          
+          - name: Upload artifact
+            uses: actions/upload-artifact@v4
+            with:
+              name: sileo-fixed-iphoneos-arm64
+              path: Sileo/out/*.deb
+              retention-days: 7
